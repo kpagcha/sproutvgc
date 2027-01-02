@@ -1,6 +1,6 @@
 # Tournament data in the data dialog, and spreads for new Pokémon
 
-Written 2026-12-31. Step 1 of its Order is built (Handoff, below); the pickers wait for the owner's word. Follows
+Written 2026-12-31. Steps 1 and 2 of its Order, the data and the pickers, are built (Handoff, below). Follows
 [A new Pokémon's usage, from the tournaments](../../../archived/2026/12/new-pokemon-usage.md), built the same day.
 
 ## Handoff
@@ -16,6 +16,15 @@ Step 1, the data, built 2026-12-31 on the branch `worktree-past-spreads`. Not lo
 - The Speed panel is on it, and the other new Pokémon in its chart. The page doesn't show the spreads yet, though the
   entry can have them: its Common spreads panel would need its source named.
 
+Step 2, the pickers, built 2027-01-02, not looked at in a browser. How they work:
+`docs/features/tools-team-builder.md`. Settled with the owner: three spreads, and the source said in a quiet callout
+("No usage data yet. These stat points are a guess from similar Pokémon."). Left for step 3: the solver, the average build (`pooled`), the
+threats, the Meta tab (new Pokémon there are still at max/max, `usualPoints`) and the bulk and power tiers' yours.
+
+The three spreads are different ideas, each shown by its most common real spread. Close to one of three: 71% from the
+Pokémon's own past, against 67% for its three most common ones, and 75% by role. Other ways of picking them went from 66%
+to 78%, so these differences are mostly noise.
+
 Checked again on M-C's November data, on 59 Pokémon with a past. The measure was written anew, so these don't compare
 exactly with the tables below. Max/max is 32 points in the two likeliest stats for each nature, Speed over HP from base
 Speed 60 up (the best of five cut-offs tried, on these same Pokémon).
@@ -25,7 +34,7 @@ Speed 60 up (the best of five cut-offs tried, on these same Pokémon).
 | Speed off by                      | 5.9            | 5.6     | 2.7     | 2.1      |
 | Most common Speed right           | 46%            | 66%     | 78%     | 76%      |
 | Close to the first suggestion     | 49%            | 52%     | 53%     | 57%      |
-| Close to one of three suggestions |                |         | 77%     | 67%      |
+| Close to one of three suggestions |                |         | 75%     | 71%      |
 
 For the 31 Megas, max/max has Speed off by 7.8 against 5.1 by role, but the most common Speed right 62% against 43%.
 

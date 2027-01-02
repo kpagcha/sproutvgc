@@ -1,25 +1,38 @@
 <script lang="ts">
+import type { Spread } from '@/data/meta'
+import { PER_NATURE } from '@/lib/spreadEstimate'
+
 /** How many of its common spreads it offers. */
 export const PRESETS = 4
+/** How many of these: of a Pokémon with no usage data, those filled in at a nature, as few as tell its ideas apart. */
+export const presetsOf = (spreads: readonly Spread[]) => (spreads[0]?.from ? PER_NATURE : PRESETS)
 </script>
 
 <script setup lang="ts">
 import { computed } from 'vue'
 import { X } from '@lucide/vue'
-import { percent, type Spread } from '@/data/meta'
+import { percent } from '@/data/meta'
 import { natureName } from '@/data/natures'
 import { t } from '@/i18n'
+import type { Source } from '@/lib/pickData'
 import type { Points } from '@/lib/team'
 import { natureTip } from '@/components/natureTip'
 import ModalDialog from '@/components/ModalDialog.vue'
+import SourceNote from '@/components/SourceNote.vue'
 
 // A Pokémon's most common spreads (the meta's), in a dialog over the page (`ModalDialog`), each setting its points and
 // nature and closing it: those of the nature it has already tinted, the one it's at outlined. Opened from the stat
 // points editor's foot (`PointsEditor`), or the damage calculator's row of what a side's stats are (`TeamSlot`).
-const props = defineProps<{ spreads: readonly Spread[]; nature: string | null; points: Points }>()
+const props = defineProps<{
+  spreads: readonly Spread[]
+  nature: string | null
+  points: Points
+  /** Where they're from, when they aren't its usage data's. */
+  source?: Source
+}>()
 const emit = defineEmits<{ pick: [spread: Spread] }>()
 const open = defineModel<boolean>('open', { default: false })
-const presets = computed(() => props.spreads.slice(0, PRESETS))
+const presets = computed(() => props.spreads.slice(0, presetsOf(props.spreads)))
 function choose(s: Spread) {
   emit('pick', s)
   open.value = false
@@ -36,6 +49,7 @@ const isPreset = (s: Spread) => s.nature === props.nature && s.points.every((p, 
           <X :size="16" aria-hidden="true" />
         </button>
       </div>
+      <SourceNote v-if="source" :source />
       <div class="presets">
         <button
           v-for="(sp, i) in presets"
@@ -47,7 +61,7 @@ const isPreset = (s: Spread) => s.nature === props.nature && s.points.every((p, 
         >
           <span v-tip="natureTip(sp.nature)" class="preset-nature">{{ natureName(sp.nature) }}</span>
           <span class="preset-points">{{ sp.points.join('/') }}</span>
-          <span class="preset-share muted">{{ sp.share ? percent(sp.share) : '' }}</span>
+          <span class="preset-share muted">{{ sp.share ? (sp.from ? '~' : '') + percent(sp.share) : '' }}</span>
         </button>
       </div>
     </div>

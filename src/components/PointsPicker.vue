@@ -10,7 +10,7 @@ import { pointsLeft, type Member, type Points } from '@/lib/team'
 import AverageOption from '@/components/AverageOption.vue'
 import MoreToggle from '@/components/MoreToggle.vue'
 import PointsEditor from '@/components/PointsEditor.vue'
-import { PRESETS } from '@/components/SpreadPresets.vue'
+import { presetsOf } from '@/components/SpreadPresets.vue'
 import { natureTip } from '@/components/natureTip'
 
 // A slot's stat points in the picker's drawer, its set's last step (`TeamPicker`, `points`): its common spreads listed
@@ -35,7 +35,7 @@ const props = defineProps<{
 const emit = defineEmits<{ change: [patch: Partial<Member>]; sets: [on: boolean]; nature: []; done: [] }>()
 
 const all = shallowRef(false)
-const spreads = computed(() => (all.value ? props.spreads : props.spreads.slice(0, PRESETS)))
+const spreads = computed(() => (all.value ? props.spreads : props.spreads.slice(0, presetsOf(props.spreads))))
 /** Its stat points averaged, and its nature. */
 const avgPoints = computed(() => !!props.pooled?.lockPoints)
 const avgNature = computed(() => !!props.pooled?.mult)
@@ -70,10 +70,10 @@ const points = computed({
         >
           <span v-tip="natureTip(sp.nature)" class="spread-nature">{{ natureName(sp.nature) }}</span>
           <span class="spread-points">{{ sp.points.join('/') }}</span>
-          <span class="spread-share muted">{{ sp.share ? percent(sp.share) : '' }}</span>
+          <span class="spread-share muted">{{ sp.share ? (sp.from ? '~' : '') + percent(sp.share) : '' }}</span>
         </button>
       </div>
-      <MoreToggle v-model:all="all" :n="props.spreads.length" :top="PRESETS" />
+      <MoreToggle v-model:all="all" :n="props.spreads.length" :top="presetsOf(props.spreads)" />
     </section>
     <p v-if="spreads.length" class="or muted">{{ t('builder.orOwn') }}</p>
 

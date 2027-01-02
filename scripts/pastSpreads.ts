@@ -2,6 +2,7 @@
 // their VGC formats (the months pinned as `past` in `sources.json`, a month of each set of rules): what the app gives one
 // with no usage data of its own yet (`src/lib/spreadEstimate.ts`). Written to `past.json`, for the new Pokémon alone.
 
+import { typical } from '../src/lib/typicalSpreads.ts'
 import type { Smogon } from './smogon.ts'
 
 /** The rating cutoff read: against M-C's real spreads the 1500 one did as well as the 1760 one, and it has more behind
@@ -9,13 +10,16 @@ import type { Smogon } from './smogon.ts'
 const CUTOFF = 1500
 /** The fewest uses, over every month, for a Pokémon's spreads to be told. */
 const MIN_USES = 200
-/** What's kept of each: the natures on this share of its sets or more, and at each its most common exact spreads. */
-const KEEP = { nature: 0.01, spreads: 6 }
+/** What's kept of each: the natures on this share of its sets or more, and at each as many spreads, those of its
+ * different ideas (`typical`), as the most common alone are mostly one, a point apart. */
+const KEEP = { nature: 0.01, spreads: 3 }
 const MAX_POINTS = 32
 const TOTAL_POINTS = 66
 
-/** A nature's spreads and Speed investments, each with its share of the sets at that nature, the most common first. */
+/** A nature's share of its sets, and its spreads (each with the share of those close to it) and Speed investments, as
+ * shares of the sets at that nature, the most common first. */
 interface PastNature {
+  share: number
   spreads: [number[], number][]
   speeds: [number, number][]
 }
@@ -85,7 +89,11 @@ export async function pastSpreads(
         return [
           nature,
           {
-            spreads: spreads.slice(0, KEEP.spreads).map(([key, w]) => [key.split('/').map(Number), round(w / weight)]),
+            share: round(weight / all),
+            spreads: typical(
+              spreads.map(([key, w]) => ({ points: key.split('/').map(Number), weight: w })),
+              KEEP.spreads,
+            ).map(({ points, share }): [number[], number] => [points, round(share)]),
             speeds: [...speeds]
               .map(([p, w]): [number, number] => [p, round(w / weight)])
               .filter(([, share]) => share > 0)

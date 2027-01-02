@@ -104,6 +104,8 @@ export interface Spread {
   /** Stat points, in `STATS` order. */
   points: [number, number, number, number, number, number]
   share?: number
+  /** Where it's from, when it isn't the Pokémon's own in this data: its share is then a guess. */
+  from?: SpreadsFrom
 }
 
 export interface PokemonMeta {

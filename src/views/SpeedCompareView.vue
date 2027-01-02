@@ -12,6 +12,8 @@ import { refName } from '@/i18n/refName'
 import { commonBuilds as common, speedBuilds, speedStat } from '@/lib/speed'
 import { MAX_POINTS, type NatureEffect } from '@/lib/stats'
 import { speedExample, type SpeedExample } from '@/lib/speedExample'
+import { sourceOf } from '@/lib/pickData'
+import { usePickData } from '@/composables/usePickData'
 import { buildQuery, buildSpeed, readBuild, toggled, type BuildToggle, type SpeedBuild } from '@/lib/speedBuild'
 import { revealBelow, toTopOf, underBand } from '@/lib/scroll'
 import {
@@ -155,7 +157,7 @@ const vsSlots = computed(() => SLOTS.filter((s) => s === 'a' || s === 'b' || !!i
  * its spread is every Speed it can be at, with its share (at one build, that one alone).
  */
 function mon(key: string, id: PokemonId | null, build: SpeedBuild, atSets = false) {
-  const builds = id && atSets ? speedBuilds(data.value?.[id]?.speeds ?? []) : []
+  const builds = id && atSets ? speedBuilds(metaOf(id)?.speeds ?? []) : []
   const spread = !id ? [] : builds.length ? setSpread(id, builds, build) : exactSpread(id, build)
   const sets = builds.length > 0
   return {
@@ -174,6 +176,15 @@ function mon(key: string, id: PokemonId | null, build: SpeedBuild, atSets = fals
 const atSets = (s: Slot) => route.query[`${s}sets`] === '1'
 type Mon = ReturnType<typeof mon>
 const list = computed(() => readList(route.query.list))
+// A Pokémon's Speeds, filled in for one with no usage data (`usePickData`), which its editor then says.
+const { filledOf, entryOf: metaOf } = usePickData(snapshot, data, () => [
+  ...SLOTS.map((s) => idOf(s)),
+  ...list.value.map((x) => x.id),
+])
+const speedSource = (id: PokemonId | null) => {
+  const f = filledOf(id)
+  return f?.entry ? sourceOf(f, 'points') : undefined
+}
 const entries = computed<Mon[]>(() =>
   mode.value === 'order'
     ? list.value.map((e, i) => mon(`p${i}`, e.id, e.build))
@@ -259,7 +270,7 @@ const reverseSides = computed(() =>
     name: x.name,
     build: x.build,
     work: workOf(x.s),
-    builds: x.id ? speedBuilds(data.value?.[x.id]?.speeds ?? []) : [],
+    builds: x.id ? speedBuilds(metaOf(x.id)?.speeds ?? []) : [],
   })),
 )
 const sideOf = (s: Side) => sides.value[SIDES.indexOf(s)]!
@@ -494,7 +505,7 @@ function foldBand(key: string) {
 
 /** A Pokémon's builds in the meta, by nature effect and points (what Speed cares about), the most common first. */
 function commonBuilds(id: PokemonId | null) {
-  return id ? common(speedBuilds(data.value?.[id]?.speeds ?? [])) : []
+  return id ? common(speedBuilds(metaOf(id)?.speeds ?? [])) : []
 }
 /** A Pokémon's build when picked: the meta's most common, else the fastest; the modifiers it had stay. */
 function pickedBuild(id: PokemonId, was: SpeedBuild): SpeedBuild {
@@ -1156,6 +1167,7 @@ function resetAll() {
               :speed="side.speed"
               :stat="side.stat"
               :common="commonBuilds(side.id)"
+              :source="speedSource(side.id)"
               :title="side.s === 'a' ? t('speed.yours') : t('compare.opponent')"
               :tone="side.s === 'a' ? 'yours' : 'opponent'"
               :taken="takenFor(side.s)"
@@ -1186,6 +1198,7 @@ function resetAll() {
             :speed="entry.speed"
             :stat="entryOf(entry.key)?.stat ?? null"
             :common="commonBuilds(entry.id)"
+            :source="speedSource(entry.id)"
             :title="entry.team === 'opponent' ? t('compare.opponent') : t('speed.yours')"
             :tone="entry.team ?? undefined"
             :taken="takenFor(entry.key)"
@@ -1334,6 +1347,7 @@ function resetAll() {
             :speed="side.speed"
             :stat="side.stat"
             :common="commonBuilds(side.id)"
+            :source="speedSource(side.id)"
             :title="side.s === 'a' ? t('speed.yours') : t('compare.opponent')"
             :tone="side.s === 'a' ? 'yours' : 'opponent'"
             :work="workOf(side.s)"
@@ -1465,6 +1479,7 @@ function resetAll() {
               :speed="side.speed"
               :stat="side.stat"
               :common="commonBuilds(side.id)"
+              :source="speedSource(side.id)"
               :title="side.s === 'a' ? t('speed.yours') : t('compare.opponent')"
               :tone="side.s === 'a' ? 'yours' : 'opponent'"
               :taken="takenFor(side.s)"

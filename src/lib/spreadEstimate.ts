@@ -3,26 +3,27 @@
 // Pokémon in the usage data with the most similar role; a new Mega's, those of the Pokémon it changes from when that one
 // has usage data. A spread is always one somebody ran, its nature and points
 // together: points are never averaged, nor a nature's put with another's. How good it is, and why:
-// notes/current/2026/12/tournament-data-toggle.md. Its only imports are types and `stats.ts` and `speed.ts`, with their
+// notes/current/2026/12/tournament-data-toggle.md. Its only imports are types and files with none of the app's own, with their
 // extensions, so that a check can run it outside the app.
 
 import type { PokemonId } from '@/data/dex'
 import type { MetaData, PokemonMeta, Share, Spread } from '@/data/meta'
 import { natureEffect } from './speed.ts'
 import { MAX_POINTS } from './stats.ts'
+import { typical } from './typicalSpreads.ts'
 
 /** Where a Pokémon's spreads at a nature are from: its own in past games; for a Mega, the usage data of the Pokémon it
  * changes from; or Pokémon with a similar role. */
 export type SpreadsFrom = 'past' | 'base' | 'similar'
 
 type Points = Spread['points']
-/** A Pokémon's spreads in past games, by nature: the most common exact ones, and every Speed investment, each with its
- * share of the sets at that nature, the most common first. */
-export type PastSpreads = Record<string, { spreads: [Points, number][]; speeds: [number, number][] }>
+/** A Pokémon's spreads in past games, by nature: its share of the sets, and at it the spreads that stand for the most
+ * others (`typical`) and every Speed investment, as shares of the sets at that nature, the most common first. */
+export type PastSpreads = Record<string, { share: number; spreads: [Points, number][]; speeds: [number, number][] }>
 
 export interface SpreadEstimate {
   /** Its spreads, the most likely first, with their share of all its sets. */
-  spreads: (Spread & { share: number; from: SpreadsFrom })[]
+  spreads: (Spread & { share: number })[]
   speeds: NonNullable<PokemonMeta['speeds']>
   /** Where each nature's are from. */
   from: Record<string, SpreadsFrom>
@@ -49,22 +50,11 @@ export interface RoleWeights {
 export const ROLE_WEIGHTS: RoleWeights = { speed: 1, items: 0.5, moves: 2, bulk: 0.5, usage: 0.5, falloff: 0.15 }
 
 /** The most spreads to give at each nature. */
-const PER_NATURE = 3
-/** How many of the spreads at a nature to pick from, the heaviest: past these they hardly count, and each is set against
- * every other. */
-const CANDIDATES = 60
-/** Two spreads no more than this many points moved apart are taken as the same idea. */
-export const CLOSE = 8
-
+export const PER_NATURE = 3
+/** The least share of the sets at its nature for a spread after the first. */
+const LEAST = 0.02
 type Role = Pick<PokemonMeta, 'items' | 'moves'>
 type Dex = Partial<Record<PokemonId, Forme>>
-
-/** Points to move from one spread to have the other. */
-export const moved = (a: readonly number[], b: readonly number[]) =>
-  Math.max(
-    a.reduce((n, x, i) => n + Math.max(0, x - b[i]!), 0),
-    b.reduce((n, x, i) => n + Math.max(0, x - a[i]!), 0),
-  )
 
 /** How little two lists of shares have in common: 0 the same, 1 nothing shared. */
 function apart(a: readonly Share<string>[] = [], b: readonly Share<string>[] = []): number {
@@ -99,25 +89,6 @@ function similar(id: PokemonId, role: Role, data: MetaData, dex: Dex, w: RoleWei
     found.push({ m, weight: Math.exp(-distance / w.falloff) * m.usage ** w.usage })
   }
   return found
-}
-
-/** The spreads that stand for the most others: each picked with what's close to it, which then counts no more, so the
- * next is another idea. Shares add up to 1. */
-function typical(list: { points: Points; weight: number }[], n: number): { points: Points; share: number }[] {
-  const total = list.reduce((sum, x) => sum + x.weight, 0)
-  const out: { points: Points; share: number }[] = []
-  let left = [...list].sort((a, b) => b.weight - a.weight).slice(0, CANDIDATES)
-  while (left.length && out.length < n) {
-    let best = left[0]!
-    let most = -1
-    for (const x of left) {
-      const around = left.reduce((sum, y) => sum + (moved(x.points, y.points) <= CLOSE ? y.weight : 0), 0)
-      if (around > most || (around === most && x.weight > best.weight)) [best, most] = [x, around]
-    }
-    out.push({ points: best.points, share: most / total })
-    left = left.filter((y) => moved(best.points, y.points) > CLOSE)
-  }
-  return out
 }
 
 /**
@@ -165,6 +136,14 @@ export function estimateSpreads(
     const total = [...speeds.values()].reduce((a, b) => a + b, 0)
     for (const [points, w] of speeds) out.speeds.push({ points, nature, share: (of * w) / total })
   }
-  out.spreads.sort((a, b) => b.share - a.share)
+  // Hardly run at its nature, one says nothing: left out, but a nature's first.
+  const first = new Set<string>()
+  const of = new Map((role.natures ?? []).map((n) => [n.id, n.share ?? 0]))
+  out.spreads = out.spreads
+    .sort((a, b) => b.share - a.share)
+    .filter((s) => {
+      if (!first.has(s.nature)) return !!first.add(s.nature)
+      return s.share >= LEAST * of.get(s.nature)!
+    })
   return out
 }

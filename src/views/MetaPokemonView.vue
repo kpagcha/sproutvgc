@@ -90,6 +90,7 @@ import OptionsMenu from '@/components/OptionsMenu.vue'
 import SectionNav from '@/components/SectionNav.vue'
 import NatureBar from '@/components/NatureBar.vue'
 import SpreadChips from '@/components/SpreadChips.vue'
+import SourceNote from '@/components/SourceNote.vue'
 import SpeedSpread from '@/components/SpeedSpread.vue'
 import TeammateMap from '@/components/TeammateMap.vue'
 import TypeIcon from '@/components/TypeIcon'
@@ -1292,7 +1293,11 @@ const sections = computed(() =>
             >
           </OptionsMenu>
         </div>
-        <p v-if="speedsFrom" class="muted small builds-of">{{ t(`usageMon.speedFrom.${speedsFrom}`) }}</p>
+        <SourceNote
+          v-if="speedsFrom"
+          class="speed-from"
+          :source="{ lead: t('source.noUsage'), text: t(`source.points.${speedsFrom}`), rough: true }"
+        />
         <SpeedSpread
           :spread
           :counted="mySpeeds"
@@ -1407,6 +1412,10 @@ const sections = computed(() =>
 .fed p {
   flex: 1 1 280px;
   margin: 0;
+}
+/* Where its Speeds are from, clear of the chart under it. */
+.speed-from {
+  margin-bottom: 12px;
 }
 /* The heading, as the dex's: the sprite, the facts, the stats at the right. */
 .head {
