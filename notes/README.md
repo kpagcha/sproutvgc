@@ -26,11 +26,10 @@ and this index in the same change.
 
 ### Current
 
-None.
+- 2026-12 · [Tournament data in the data dialog, and spreads for new Pokémon](current/2026/12/tournament-data-toggle.md)
 
 ### Open
 
-- 2026-12 · [Tournament data in the data dialog, and spreads for new Pokémon](open/2026/12/tournament-data-toggle.md)
 - 2026-12 · [Getting visitors](open/2026/12/getting-visitors.md)
 
 ### Ideas

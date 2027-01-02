@@ -29,6 +29,14 @@ function baseOf(id: PokemonId) {
   return { mega, base: mega ? POKEMON[id].battleOnly! : id }
 }
 
+/** A Pokémon's most used ability in the data; with none of it there, its only one, else none: which isn't known. With no
+ * data at all, its first. */
+function usualAbility(base: PokemonId, data: MetaData | null | undefined) {
+  const abilities = POKEMON[base].abilities
+  const used = data?.[base]?.abilities?.[0]?.id
+  return used ?? (!data || data[base] || abilities.length === 1 ? (abilities[0] ?? null) : null)
+}
+
 /** A whole set from the tournaments as a slot: its item (a Mega's stone), ability, nature and moves, the moves in the
  * ladder's order, the most used first; its stat points the ladder's most common spread at its nature. */
 function memberOf(id: PokemonId, b: Build, data: MetaData | null | undefined): Member {
@@ -36,11 +44,12 @@ function memberOf(id: PokemonId, b: Build, data: MetaData | null | undefined): M
   const entry = data?.[id]
   const m: Member = { ...emptyMember(), pokemon: base }
   const abilities = POKEMON[base].abilities
-  m.ability =
-    b.ability && abilities.includes(b.ability) ? b.ability : (data?.[base]?.abilities?.[0]?.id ?? abilities[0] ?? null)
+  m.ability = b.ability && abilities.includes(b.ability) ? b.ability : usualAbility(base, data)
   m.item = mega ? (POKEMON[id].item ?? null) : b.item && ITEMS[b.item] ? b.item : null
   const spreads = entry?.spreads ?? []
-  const spread = (b.nature && spreads.find((s) => s.nature === b.nature)) || spreads[0]
+  // A spread filled in (`spreadsFrom`) is only ever given at its own nature.
+  const at = b.nature ? spreads.find((s) => s.nature === b.nature) : undefined
+  const spread = at ?? (entry?.spreadsFrom && b.nature ? undefined : spreads[0])
   m.nature = b.nature ?? spread?.nature ?? null
   if (spread) m.points = [...spread.points] as Points
   const rank = new Map((entry?.moves ?? []).map((x, i) => [x.id, i]))
@@ -76,10 +85,8 @@ export function commonMember(
   if (whole) return whole.member
   const { mega, base } = baseOf(id)
   const entry = data?.[id]
-  const baseEntry = data?.[base]
   const m: Member = { ...emptyMember(), pokemon: base }
-  const abilities = POKEMON[base].abilities
-  m.ability = baseEntry?.abilities?.[0]?.id ?? (abilities.length === 1 ? abilities[0]! : (abilities[0] ?? null))
+  m.ability = usualAbility(base, data)
   if (mega) m.item = POKEMON[id].item ?? null
   else m.item = entry?.items?.find((x) => ITEMS[x.id])?.id ?? null
   const spread = entry?.spreads?.[0]

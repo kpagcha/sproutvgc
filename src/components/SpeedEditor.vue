@@ -10,12 +10,14 @@ import { t } from '@/i18n'
 import { NATURE_EFFECTS, NATURES_BY_EFFECT } from '@/lib/speed'
 import { benchmark, MAX_POINTS, type NatureEffect } from '@/lib/stats'
 import type { Unknowns } from '@/lib/speedReverse'
+import type { Source } from '@/lib/pickData'
 import { buildSpeed, modButtons, toggled, type BuildToggle, type SpeedBuild } from '@/lib/speedBuild'
 import ItemIcon from '@/components/ItemIcon.vue'
 import PointsBar from '@/components/PointsBar.vue'
 import OptionsMenu from '@/components/OptionsMenu.vue'
 import PickField from '@/components/PickField.vue'
 import SpeedPickDrawer from '@/components/SpeedPickDrawer.vue'
+import SourceNote from '@/components/SourceNote.vue'
 import ScrollRow from '@/components/ScrollRow.vue'
 import SegmentedControl from '@/components/SegmentedControl.vue'
 import StageStepper from '@/components/StageStepper.vue'
@@ -35,6 +37,8 @@ const props = withDefaults(
     stat: number | null
     /** The meta's most common builds of it. */
     common: readonly { effect: NatureEffect; points: number; share: number }[]
+    /** Where those are from, when they aren't its usage data's. */
+    source?: Source
     /** What it's picked for, on the picking dialog's band on phones, and its color there. */
     title: string
     tone?: 'yours' | 'opponent'
@@ -140,6 +144,7 @@ const naturesOf = (e: NatureEffect) =>
        and in its picking's Speed step. -->
   <DefineBuild>
     <template v-if="props.id">
+      <SourceNote v-if="props.source" :source="props.source" class="source" />
       <!-- The meta's builds of it, to pick one in a tap; read backwards they're under the points instead. -->
       <section v-if="props.common.length && !props.work" class="part">
         <span class="part-label">{{ t('compare.common') }}</span>
@@ -254,7 +259,7 @@ const naturesOf = (e: NatureEffect) =>
       <component :is="EFFECT_ICONS[b.effect]" v-if="EFFECT_ICONS[b.effect]" :size="14" aria-hidden="true" />{{
         t('speed.points', { n: b.points })
       }}
-      <span class="share">{{ percent(b.share) }}</span>
+      <span class="share">{{ (props.source ? '~' : '') + percent(b.share) }}</span>
     </button>
   </DefineCommonChips>
   <div ref="root" class="speed-editor" :class="{ bare: props.noHead }">
@@ -354,6 +359,9 @@ const naturesOf = (e: NatureEffect) =>
 </template>
 
 <style scoped>
+.source {
+  margin-top: 12px;
+}
 .small {
   font-size: 0.875em;
 }

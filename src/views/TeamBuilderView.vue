@@ -34,7 +34,9 @@ import { useTeams } from '@/composables/useTeams'
 import { ACCOUNTS, signInRoute, useAccount } from '@/composables/useAccount'
 import { useStepBack } from '@/composables/useStepBack'
 import { commonForme, commonMember, commonSets as commonSetsOf } from '@/lib/commonSet'
+import { offeredBuilds, usePickData } from '@/composables/usePickData'
 import { useTournamentBuilds } from '@/composables/useTournamentBuilds'
+import { sourceOf, spreadsAt } from '@/lib/pickData'
 import { useRegulationTeams } from '@/composables/useRegulationTeams'
 import { pairsWith } from '@/lib/teamStats'
 import { membersPaste, parsePaste, type PasteProblem } from '@/lib/pokepaste'
@@ -89,7 +91,11 @@ import TeamAtTournaments from '@/components/TeamAtTournaments.vue'
 const { teams, current, open, create, touch, remove, removeAll, duplicate, star } = useTeams()
 const { snapshot, data } = useMeta()
 // The tournaments' whole sets, the common sets to load.
-const builds = useTournamentBuilds(snapshot)
+const builds = offeredBuilds(useTournamentBuilds(snapshot), data)
+// Each slot's data, filled in for a Pokémon with no usage data.
+const { filledOf, entryOf, dataFor } = usePickData(snapshot, data, () =>
+  (current.value?.members ?? []).flatMap((m) => [setsAs(m), m.pokemon]),
+)
 const wide = useMediaQuery('(min-width: 900px)')
 
 /** The teams with something in them. The open one, just started, isn't saved until it has a Pokémon: dropped as another
@@ -287,7 +293,7 @@ const [DefineCommon, ReuseCommon] = createReusableTemplate()
 const commonSets = computed(() =>
   members.value.flatMap((m, slot) => {
     const forme = m.pokemon && commonForme(setsAs(m)!, builds.value)
-    return forme ? [{ slot, set: commonMember(forme, data.value, builds.value) }] : []
+    return forme ? [{ slot, set: commonMember(forme, dataFor(forme), builds.value) }] : []
   }),
 )
 /** Whether a slot has anything of its own past its Pokémon (an ability it had a choice of, an item, a nature, a move,
@@ -351,7 +357,9 @@ async function applyCommonSets() {
   const replaced = sets.filter(({ slot, set }) => hasOwn(members.value[slot]!, set)).length
   if (replaced) {
     const ok = await confirmDialog({
-      message: t(replaced === 1 ? 'builder.commonAllConfirmOne' : 'builder.commonAllConfirm', { n: replaced }),
+      message:
+        t(replaced === 1 ? 'builder.commonAllConfirmOne' : 'builder.commonAllConfirm', { n: replaced }) +
+        roughNote(sets.map((x) => x.slot)),
       confirm: t('builder.commonAllGo'),
       danger: true,
     })
@@ -387,7 +395,9 @@ async function applyCommonSpreads(mode: SpreadMode) {
   const lost = changes.filter((c) => c.lost).length
   const n = lost || changes.length
   const ok = await confirmDialog({
-    message: t(`builder.spreads.${lost ? 'replace' : 'fill'}.${mode}${n === 1 ? 'One' : ''}`, { n }),
+    message:
+      t(`builder.spreads.${lost ? 'replace' : 'fill'}.${mode}${n === 1 ? 'One' : ''}`, { n }) +
+      roughNote(changes.map((c) => c.slot)),
     confirm: t(lost ? 'builder.commonAllGo' : 'builder.spreads.fillGo'),
     danger: !!lost,
   })
@@ -397,7 +407,7 @@ async function applyCommonSpreads(mode: SpreadMode) {
 }
 const [DefinePinned, ReusePinned] = createReusableTemplate()
 const commonPreview = computed(() =>
-  picking.value?.common ? commonSetsOf(picking.value.common, data.value, builds.value) : [],
+  picking.value?.common ? commonSetsOf(picking.value.common, dataFor(picking.value.common), builds.value) : [],
 )
 
 // The drawer or dialog the picker scrolls in, back at its top for each part picked.
@@ -517,9 +527,19 @@ function toggleMega(slot: number) {
   team.mega = evolving.value === slot ? null : slot
   touch()
 }
-const spreadsOf = (m: Member) => {
-  const id = setsAs(m)
-  return (id && data.value?.[id]?.spreads) || []
+const spreadsOf = (m: Member) => spreadsAt(entryOf(setsAs(m)), m.nature)
+/** Where a slot's spreads are from, when they aren't its usage data's. */
+const spreadsSource = (m: Member) => {
+  const f = filledOf(setsAs(m))
+  return f?.entry ? sourceOf(f, 'points', m.nature) : undefined
+}
+/** What to add to a question setting stat points: whose are a rough guess, if any's. */
+const roughNote = (slots: readonly number[]) => {
+  const names = slots.flatMap((i) => {
+    const m = members.value[i]!
+    return m.pokemon && spreadsSource(m) ? [refName(pokemon(m.pokemon))] : []
+  })
+  return names.length ? ` ${t('source.rough', { names: names.join(', ') })}` : ''
 }
 // Its sections, as the row of links at its top lists them: the coverage once there's a Pokémon to cover.
 const sections = computed(() => [
@@ -1008,6 +1028,7 @@ const icons = (members: readonly Member[]) => members.flatMap((m) => (m.pokemon 
                     :pokemon="battling[pinned]!.as!"
                     :nature="members[pinned]!.nature"
                     :spreads="spreadsOf(members[pinned]!)"
+                    :source="spreadsSource(members[pinned]!)"
                     @update:points="update(pinned, { points: $event })"
                     @preset="update(pinned, { points: [...$event.points], nature: $event.nature })"
                   />

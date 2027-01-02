@@ -53,7 +53,8 @@ import { MIN_SHARE, speedBuilds } from '@/lib/speed'
 import { FASTEST, type SpeedBuild } from '@/lib/speedBuild'
 import { commonSpeed, odds, reachOf, setSpread, type SpreadPoint } from '@/lib/speedLineup'
 import { metaSpeeds as speedsOfMeta } from '@/lib/metaSpeeds'
-import { estimatedSpeeds, loadTournamentMeta, SHARES_MIN, type TournamentMeta } from '@/lib/tournamentMeta'
+import { loadPast, type PastData } from '@/data/past'
+import { loadTournamentMeta, mostlyFrom, SHARES_MIN, withSpreads, type TournamentMeta } from '@/lib/tournamentMeta'
 import { statValue } from '@/lib/stats'
 import { percentiles } from '@/lib/statPercentiles'
 import { attackOf } from '@/lib/teamBalance'
@@ -89,6 +90,7 @@ import OptionsMenu from '@/components/OptionsMenu.vue'
 import SectionNav from '@/components/SectionNav.vue'
 import NatureBar from '@/components/NatureBar.vue'
 import SpreadChips from '@/components/SpreadChips.vue'
+import SourceNote from '@/components/SourceNote.vue'
 import SpeedSpread from '@/components/SpeedSpread.vue'
 import TeammateMap from '@/components/TeammateMap.vue'
 import TypeIcon from '@/components/TypeIcon'
@@ -128,11 +130,20 @@ const newWithout = computed(
 )
 /** The tournaments' data: null when there's none, `failed` when it couldn't be loaded. */
 const fed = shallowRef<TournamentMeta | null | 'failed'>()
+/** The new Pokémon's spreads in past games: their points, as team lists have none. */
+const past = shallowRef<PastData>({})
+// Loaded for any Pokémon while the data shown lacks the new ones: they're among the meta's in its Speed chart.
 watch(
-  newWithout,
+  () => newWithout.value || newsPhaseOf(snapshot.value) === 'gap',
   async (on) => {
-    if (on && (!fed.value || fed.value === 'failed'))
-      fed.value = await loadTournamentMeta(REGULATION).catch(() => 'failed' as const)
+    if (!on || (fed.value && fed.value !== 'failed')) return
+    try {
+      const [all, before] = await Promise.all([loadTournamentMeta(REGULATION), loadPast()])
+      past.value = before
+      fed.value = all
+    } catch {
+      fed.value = 'failed'
+    }
   },
   { immediate: true },
 )
@@ -145,11 +156,14 @@ const fedState = computed((): 'loading' | 'failed' | 'none' | 'thin' | 'enough' 
   return !fedSets.value ? 'none' : fedSets.value < SHARES_MIN ? 'thin' : 'enough'
 })
 const thinShown = useUnfolded(() => `thinData:${id.value}`)
-/** Its entry there, when it's shown. Its Speeds, an estimate, only with enough sets. */
+/** Its entry there, when it's shown. Its Speeds, its past ones or an estimate, only with enough sets. */
 const fromTournaments = computed((): PokemonMeta | undefined => {
   const x = fedMeta.value?.data[id.value]
   if (!x || !data.value) return undefined
-  if (fedState.value === 'enough') return { ...x, speeds: estimatedSpeeds(x.natures ?? [], data.value) }
+  if (fedState.value === 'enough') {
+    const { speeds, spreadsFrom } = withSpreads(id.value, x, data.value, past.value)
+    return { ...x, speeds, spreadsFrom }
+  }
   return fedState.value === 'thin' && thinShown.value ? x : undefined
 })
 /** What the page's panels are drawn from: its usage data, else its tournaments'. */
@@ -167,6 +181,8 @@ const itemsOf = computed(() =>
 const matesOf = computed(() =>
   countOf.value === undefined ? undefined : Math.round((m.value?.usage ?? 0) * (fedMeta.value?.teams ?? 0)),
 )
+/** Where its Speeds' points are from, when they aren't its usage data's. */
+const speedsFrom = computed(() => mostlyFrom(m.value))
 // Whether its lists show what each entry does (`ListOptions`, at the top right of each).
 const { descriptions: showDescriptions } = useListOptions()
 
@@ -524,14 +540,12 @@ const metaSpeeds = computed((): SpreadPoint[] => {
   return [...bySpeed].map(([speed, w]) => ({ speed, share: w / total, builds: [] })).sort((a, b) => b.speed - a.speed)
 })
 // The meta's most used Pokémon at their most common Speed, over its own on the same axis (`SpeedSpread`): the data
-// shown's, and, new to a regulation it has none of yet, those its online tournaments have (`metaSpeeds.ts`).
+// shown's, and, new to a regulation it has none of yet, those its tournaments have (`metaSpeeds.ts`).
 const phone = useMediaQuery('(max-width: 720px)')
 const mons = computed(() => {
   if (!data.value) return []
-  const builds = onlineBuilds.value
-  const sets = newcomerSets.value
-  const online = sets && builds && builds.regulation === newcomersReg.value ? { sets, builds: builds.builds } : null
-  return speedsOfMeta(data.value, online)
+  const all = snapshot.value?.regulation === REGULATION && fed.value !== 'failed' ? fed.value : null
+  return speedsOfMeta(data.value, all && { data: all.data, past: past.value })
     .filter((x) => x.id !== id.value)
     .slice(0, phone.value ? 16 : 30)
 })
@@ -1279,7 +1293,11 @@ const sections = computed(() =>
             >
           </OptionsMenu>
         </div>
-        <p v-if="noData" class="muted small builds-of">{{ t('usageMon.speedEstimated') }}</p>
+        <SourceNote
+          v-if="speedsFrom"
+          class="speed-from"
+          :source="{ lead: t('source.noUsage'), text: t(`source.points.${speedsFrom}`), rough: true }"
+        />
         <SpeedSpread
           :spread
           :counted="mySpeeds"
@@ -1394,6 +1412,10 @@ const sections = computed(() =>
 .fed p {
   flex: 1 1 280px;
   margin: 0;
+}
+/* Where its Speeds are from, clear of the chart under it. */
+.speed-from {
+  margin-bottom: 12px;
 }
 /* The heading, as the dex's: the sprite, the facts, the stats at the right. */
 .head {

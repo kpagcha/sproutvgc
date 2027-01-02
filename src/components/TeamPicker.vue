@@ -36,11 +36,13 @@ import { allFilters, noFilters, passesGroups } from '@/lib/filterGroups'
 import { monMatches, MON_TERM_KINDS, SET_LIST } from '@/lib/monTerms'
 import { parseDexText } from '@/lib/dexText'
 import { mostUsed, newShareOf } from '@/lib/newShares'
+import { sourceOf } from '@/lib/pickData'
 import { fold, split, type Marks } from '@/lib/search'
 import type { TermFilters } from '@/lib/searchTerms'
 import { clashesOf, pickedAs, setsAs, type Field, type Member } from '@/lib/team'
 import { useFavorites } from '@/composables/useFavorites'
 import { useNewShares } from '@/composables/useNewShares'
+import { usePickData } from '@/composables/usePickData'
 import { GROUP_CAP, usePickerGroups, type PickerGroup } from '@/composables/usePickerGroups'
 import FilterSearch from '@/components/FilterSearch.vue'
 import ItemIcon from '@/components/ItemIcon.vue'
@@ -50,6 +52,7 @@ import AverageOption from '@/components/AverageOption.vue'
 import MoreToggle from '@/components/MoreToggle.vue'
 import PointsPicker from '@/components/PointsPicker.vue'
 import { PRESETS } from '@/components/SpreadPresets.vue'
+import SourceNote from '@/components/SourceNote.vue'
 import StepBack from '@/components/StepBack.vue'
 import PokemonIcon from '@/components/PokemonIcon'
 import SortHeader from '@/components/SortHeader.vue'
@@ -136,10 +139,28 @@ const emit = defineEmits<{
 }>()
 
 const shown = computed(() => setsAs(props.member))
-/** Its sets in the meta: the Mega's when it holds its stone (the meta counts a Mega apart), else its own. */
-const sets = computed((): PokemonMeta | undefined =>
-  shown.value ? (props.data?.[shown.value] ?? props.data?.[props.member.pokemon!]) : undefined,
+// With no usage data of it, what the tournaments and its past tell (`usePickData`), a note saying so.
+const { filledOf, entryOf } = usePickData(
+  computed(() => props.snapshot),
+  computed(() => props.data),
+  () => [shown.value, props.member.pokemon],
 )
+/** Its sets in the meta: the Mega's when it holds its stone (the meta counts a Mega apart), else its own. */
+const sets = computed((): PokemonMeta | undefined => entryOf(shown.value) ?? entryOf(props.member.pokemon))
+/** Where the step's list is from, when not its usage data: its whole sets' offered over it, else its part's. */
+const source = computed(() => {
+  const f = props.field
+  if (f === 'pokemon') return undefined
+  const id = props.setOf ?? shown.value
+  // Its abilities, and its items with its Megas', are the Pokémon's own rather than its Mega's.
+  const own = (f === 'item' || f === 'ability') && !props.setOf ? props.member.pokemon : id
+  const mine = filledOf(own)
+  // A Mega with nothing known goes by the Pokémon it changes from.
+  const filled = mine && !mine.entry && id !== props.member.pokemon ? filledOf(props.member.pokemon) : mine
+  if (!filled) return undefined
+  if (props.setOf || f === 'points') return sourceOf(filled, 'points', props.setOf ? null : props.member.nature)
+  return sourceOf(filled, f === 'nature' ? 'natures' : 'parts')
+})
 /** A description as plain text, its entries by name: it's inside the button picking the row, so no links. */
 const plain = (text: string | undefined) =>
   parseDexText(text ?? '')
@@ -451,11 +472,14 @@ const itemSets = computed((): { id: ItemId; share?: number }[] => {
   const id = props.member.pokemon
   const d = props.data
   if (!id || !d) return []
-  const own = d[id]?.items ?? []
-  const base = d[id]?.usage ?? 0
+  // A Pokémon with no usage data, and its Megas, by the tournaments: shares of one source alone.
+  const of = d[id] ? (x: PokemonId) => d[x] : entryOf
+  const own = of(id)?.items ?? []
+  if (!d[id] && !own.length) return []
+  const base = of(id)?.usage ?? 0
   const stones = (Object.keys(ITEMS) as ItemId[]).flatMap((i) => {
     const mega = ITEMS[i].megas?.[id]
-    const usage = mega ? d[mega]?.usage : undefined
+    const usage = mega ? of(mega)?.usage : undefined
     return usage ? [{ id: i, usage }] : []
   })
   const total = base + stones.reduce((a, x) => a + x.usage, 0)
@@ -499,7 +523,7 @@ const itemNamed = computed(() =>
 // Abilities: those it can have, by share: the Pokémon's own sets', its Mega's having its Mega's ability.
 const abilityRows = computed(() => {
   const id = props.member.pokemon
-  const shares = shareMap((id && props.data?.[id]?.abilities) || sets.value?.abilities)
+  const shares = shareMap(entryOf(id)?.abilities ?? sets.value?.abilities)
   return (id ? POKEMON[id].abilities : [])
     .map((a: AbilityId) => ({ id: a, share: shares[a] }))
     .sort((a, b) => (b.share ?? -1) - (a.share ?? -1))
@@ -542,6 +566,7 @@ const termRows = useId()
         <X :size="18" aria-hidden="true" />
       </button>
     </div>
+    <SourceNote v-if="source" :source class="source" />
     <slot />
 
     <PointsPicker

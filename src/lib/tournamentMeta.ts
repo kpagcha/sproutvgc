@@ -1,14 +1,15 @@
 // A new Pokémon's meta page while there's no usage data of it: what its tournament sets run, in the shape the page draws
 // (`PokemonMeta`), from its regulation's counts, the official events' and the unofficial ones' added up (`loadSets`; no
-// standings loaded). Team lists give no stat points, so no spreads, and its Speeds are an estimate (`estimatedSpeeds`).
+// standings loaded). Team lists give no stat points, so its spreads and
+// Speeds are its past ones or an estimate (`withSpreads`).
 // Its shares are only told from `SHARES_MIN` sets up: fewer say little of how it's played.
 
 import type { AbilityId, ItemId, MoveId, PokemonId } from '@/data/dex'
 import type { MetaData, PokemonMeta, Share } from '@/data/meta'
 import { POKEMON } from '@/data/pokemon'
 import { loadSets, type EventsPicked, type OnlineParts } from '@/data/tournaments'
-import { natureEffect } from '@/lib/speed'
-import { MAX_POINTS } from '@/lib/stats'
+import type { PastData } from '@/data/past'
+import { estimateSpreads, type SpreadsFrom } from '@/lib/spreadEstimate'
 
 /** The fewest sets a Pokémon's shares are told from without a warning: a share of half of them is give or take 14
  * points. On Regulation M-D's first month, every new Pokémon with as many had over 40 players behind them. */
@@ -91,22 +92,19 @@ export function loadTournamentMeta(regulation: string): Promise<TournamentMeta |
   return p
 }
 
-/** Its Speeds, estimated: each of its natures at the points the sets of that nature put in Speed in the data shown (a
- * Timid one mostly all, an Impish one mostly none), each Pokémon there counting by its usage. A nature that data doesn't
- * have goes at all of them when it raises Speed, else at none. */
-export function estimatedSpeeds(natures: readonly Share<string>[], data: MetaData): NonNullable<PokemonMeta['speeds']> {
-  const wanted = new Set(natures.map((n) => n.id))
-  const points = new Map<string, Map<number, number>>()
-  for (const m of Object.values(data))
-    for (const s of m?.speeds ?? []) {
-      if (!wanted.has(s.nature) || !m!.usage) continue
-      const of = points.get(s.nature) ?? new Map<number, number>()
-      of.set(s.points, (of.get(s.points) ?? 0) + s.share * m!.usage)
-      points.set(s.nature, of)
-    }
-  return natures.flatMap(({ id, share = 0 }) => {
-    const of = points.get(id) ?? new Map([[natureEffect(id) === 'up' ? MAX_POINTS : 0, 1]])
-    const total = [...of.values()].reduce((a, b) => a + b, 0)
-    return [...of].map(([p, w]) => ({ points: p, nature: id, share: (share * w) / total }))
-  })
+/** A Pokémon's entry at the tournaments with the spreads and Speeds its team lists don't give (`estimateSpreads`), out of
+ * its past ones and the usage data shown. */
+export function withSpreads(id: PokemonId, m: PokemonMeta, data: MetaData, past: PastData): PokemonMeta {
+  const { spreads, speeds, from } = estimateSpreads(id, m, data, past[id], POKEMON)
+  return { ...m, spreads, speeds, spreadsFrom: from }
+}
+
+/** Where most of an entry's sets have their spreads from: undefined for its own. */
+export function mostlyFrom(m: PokemonMeta | undefined): SpreadsFrom | undefined {
+  const shares = new Map<SpreadsFrom, number>()
+  for (const n of m?.natures ?? []) {
+    const from = m!.spreadsFrom?.[n.id]
+    if (from) shares.set(from, (shares.get(from) ?? 0) + (n.share ?? 0))
+  }
+  return [...shares].sort((a, b) => b[1] - a[1])[0]?.[0]
 }
