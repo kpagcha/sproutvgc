@@ -155,7 +155,7 @@ yellow on the set. The speed solver's still has it, to be looked at with that pa
 
 ## Open questions
 
-One for the site as a whole: whether pages may go wider than 960px, an idea to be taken up later (the owner, 2026-12-29):
+One for the site as a whole: whether pages may go wider than 960px, an idea, to be looked into on the team builder after the Pokémon rankings (the owner, 2027-01-02):
 [wider-layouts.md](../../notes/ideas/2026/12/wider-layouts.md). What concerns one page (whether its long lists take cells for rows, how a control of its own is
 drawn) is decided when that page is redesigned, in its row or note
 in [handoff.md](handoff.md), not here.

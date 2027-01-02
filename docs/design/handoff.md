@@ -32,14 +32,18 @@ As of 2026-12-27:
   checked: a real phone, Firefox, Safari, a screen reader.
 - **How pages group their content** ([grouping.md](grouping.md)), as the site was panel after panel: settled on the team builder (the owner, 2026-12-29), its slanted panel and
   drawer part of the design system. A page to do takes them where they fit; one already done, only on the owner's word.
-- **Next, before any other page** (the owner, 2026-12-29): pages wider than 960px, looked into on the team builder ([wider-layouts.md](../../notes/ideas/2026/12/wider-layouts.md)). 960px stays the rule until it's decided.
+- **Next** (the owner, 2027-01-02): the Pokémon rankings, before wider pages. On branch `redesign-rankings` (worktree `.claude/worktrees/rankings`), not merged here: phases 1 and 2 built, and phase 3's list,
+  Types and trends. Left: the trends thought again as one chart with controls, their tabs among them, and the rest of the list, whose two columns read badly. Start from that branch's
+  `docs/design/pages/rankings.md`, Pick up here. This branch has moved on a lot since it left: merging the two conflicts in the trends, `en.ts` and the docs, among others.
+- **After the rankings, before any other page:** pages wider than 960px, looked into on the team builder ([wider-layouts.md](../../notes/ideas/2026/12/wider-layouts.md)), in a worktree of its own. 960px stays the rule until it's decided.
 - **Immediate too** (the owner, 2026-12-31), not started:
   - The battle simulator: genders, and Ditto and Hisuian Zoroark tested ([simulator-genders.md](../../notes/open/2026/12/simulator-genders.md)). It hangs on nothing else here.
 - **And the two solvers** (the owner, 2026-12-31), immediate as well, not started. Both could be done together with their pages' wider layout, when wider pages get to them:
   - The damage solver rethought, asking for the hits first, with the outcome per build ([damage-solver-rethink.md](../../notes/open/2026/12/damage-solver-rethink.md)).
   - The speed solver: unknown from the pickers, scrolling along, the likeliest build, a clearer Head to head ([speed-solver-fixes.md](../../notes/open/2026/12/speed-solver-fixes.md)).
-- **In progress:** the team builder, merged into `redesign` on 2026-12-29, its three phases and its grouping built, for the owner to call done
+- **In progress:** the team builder, merged into `redesign` on 2026-12-29, its three phases and its grouping built, as good as done but for the wider layout
   ([pages/team-builder.md](pages/team-builder.md)). Not checked: a real phone, Firefox, Safari, a screen reader, the modern artwork, signed in.
+- **Banked** (the owner, 2027-01-02): the home page as trading cards, built and committed on branch `redesign-home`, not merged. Its note is there, `docs/design/pages/home.md`.
 - **After the redesign, not before** (the owner, 2026-12-29): the team builder's bigger ideas, a Pokémon set up against a target first
   ([team-builder-ideas.md](../../notes/ideas/2026/12/team-builder-ideas.md)). They aren't part of any step.
   The same goes for those [below](#ideas-for-after-it).
@@ -295,17 +299,17 @@ Feature doc: `tools-simulator.md`. Note: `notes/archived/2026/12/battle-simulato
 Feature docs: `meta-rankings.md`, `meta-pokemon.md`. To carry over when `main` comes in: it redid a Pokémon's page and the trends (entries 31 and
 32 there). Usage's bars stay blue, every other share gray.
 
-| Page                   | Address                               | View                | Status | Stands out  | Main work                                                 |
-| ---------------------- | ------------------------------------- | ------------------- | ------ | ----------- | --------------------------------------------------------- |
-| Pokémon rankings       | `/meta/pokemon`                       | `RankingsView`      | To do  | Usage       | The table; `RankingTrends`, `MetaTypes`, `NewcomersPanel` |
-| Move rankings          | `/meta/moves`                         | `MoveRankingsView`  | To do  | Usage       | The table, on phones above all                            |
-| Item rankings          | `/meta/items`                         | `UsageRankingsView` | To do  | Usage       | As the moves'                                             |
-| Ability rankings       | `/meta/abilities`                     | `UsageRankingsView` | To do  | Usage       | Comes with the items'                                     |
-| A Pokémon's meta page  | `/meta/pokemon/:id`                   | `MetaPokemonView`   | To do  | Usage       | Many bands on one page; `BuildCards`, `SpeedSpread`       |
-| A move's meta page     | `/meta/moves/:id`                     | `MetaEntryView`     | To do  | Usage       | Its table of Pokémon                                      |
-| An item's meta page    | `/meta/items/:id`                     | `MetaEntryView`     | To do  | Usage       | Comes with the moves'                                     |
-| An ability's meta page | `/meta/abilities/:id`                 | `MetaEntryView`     | To do  | Usage       | Comes with the moves'                                     |
-| A build's page         | `/meta/tournaments/pokemon/:id/build` | `MetaBuildView`     | To do  | Its results | `StandingRow`, `TeamSets`                                 |
+| Page                   | Address                               | View                | Status      | Stands out  | Main work                                                                                                                                |
+| ---------------------- | ------------------------------------- | ------------------- | ----------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Pokémon rankings       | `/meta/pokemon`                       | `RankingsView`      | In progress | Usage       | Phase 3, on `redesign-rankings`: the trends and the rest of the list to be thought again. `RankingTrends`, `MetaTypes`, `NewcomersPanel` |
+| Move rankings          | `/meta/moves`                         | `MoveRankingsView`  | To do       | Usage       | The table, on phones above all                                                                                                           |
+| Item rankings          | `/meta/items`                         | `UsageRankingsView` | To do       | Usage       | As the moves'                                                                                                                            |
+| Ability rankings       | `/meta/abilities`                     | `UsageRankingsView` | To do       | Usage       | Comes with the items'                                                                                                                    |
+| A Pokémon's meta page  | `/meta/pokemon/:id`                   | `MetaPokemonView`   | To do       | Usage       | Many bands on one page; `BuildCards`, `SpeedSpread`                                                                                      |
+| A move's meta page     | `/meta/moves/:id`                     | `MetaEntryView`     | To do       | Usage       | Its table of Pokémon                                                                                                                     |
+| An item's meta page    | `/meta/items/:id`                     | `MetaEntryView`     | To do       | Usage       | Comes with the moves'                                                                                                                    |
+| An ability's meta page | `/meta/abilities/:id`                 | `MetaEntryView`     | To do       | Usage       | Comes with the moves'                                                                                                                    |
+| A build's page         | `/meta/tournaments/pokemon/:id/build` | `MetaBuildView`     | To do       | Its results | `StandingRow`, `TeamSets`                                                                                                                |
 
 ### 7. Tournaments
 
@@ -359,20 +363,20 @@ Feature doc: `quizzes.md`. The big answer buttons stay raised: they're the page'
 
 ### 10. Home, areas and the rest
 
-Feature doc: `site.md`. Tokens, and a check that nothing looks left behind. The home and area pages' menu buttons, mocked up and
-partly decided, not built: [pages/home.md](pages/home.md).
+Feature doc: `site.md`. Tokens, and a check that nothing looks left behind. The home and area pages' menu buttons, tried
+on branch `redesign-home`, and the home page as trading cards, built there and banked (`docs/design/pages/home.md` on that branch).
 
-| Page      | Address      | View            | Status | Stands out                   | Main work                                                               |
-| --------- | ------------ | --------------- | ------ | ---------------------------- | ----------------------------------------------------------------------- |
-| Home      | `/`          | `HomeView`      | To do  | The search, then the ways in | The areas' cards, `MetaHighlights`, `LiveTournaments`, `FavoritesPanel` |
-| Tools     | `/tools`     | `AreaView`      | To do  | The ways in                  | `SectionDecor`; one view for the three                                  |
-| Quizzes   | `/quizzes`   | `AreaView`      | To do  | The ways in                  | Comes with Tools                                                        |
-| Dex       | `/dex`       | `AreaView`      | To do  | The search, then the ways in | Comes with Tools                                                        |
-| Settings  | `/settings`  | `SettingsView`  | To do  | What's picked                | Its rows and controls; `SharedLinks`                                    |
-| Sign in   | `/sign-in`   | `SignInView`    | To do  | The two buttons              | `SignInButtons`                                                         |
-| Changelog | `/changelog` | `ChangelogView` | To do  | What changed                 | Its chips                                                               |
-| Credits   | `/credits`   | `CreditsView`   | To do  | The text                     | Tokens                                                                  |
-| Privacy   | `/privacy`   | `PrivacyView`   | To do  | The text                     | Tokens                                                                  |
+| Page      | Address      | View            | Status | Stands out                   | Main work                                                                                                                     |
+| --------- | ------------ | --------------- | ------ | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Home      | `/`          | `HomeView`      | To do  | The search, then the ways in | A version as trading cards banked on `redesign-home`. The areas' cards, `MetaHighlights`, `LiveTournaments`, `FavoritesPanel` |
+| Tools     | `/tools`     | `AreaView`      | To do  | The ways in                  | `SectionDecor`; one view for the three                                                                                        |
+| Quizzes   | `/quizzes`   | `AreaView`      | To do  | The ways in                  | Comes with Tools                                                                                                              |
+| Dex       | `/dex`       | `AreaView`      | To do  | The search, then the ways in | Comes with Tools                                                                                                              |
+| Settings  | `/settings`  | `SettingsView`  | To do  | What's picked                | Its rows and controls; `SharedLinks`                                                                                          |
+| Sign in   | `/sign-in`   | `SignInView`    | To do  | The two buttons              | `SignInButtons`                                                                                                               |
+| Changelog | `/changelog` | `ChangelogView` | To do  | What changed                 | Its chips                                                                                                                     |
+| Credits   | `/credits`   | `CreditsView`   | To do  | The text                     | Tokens                                                                                                                        |
+| Privacy   | `/privacy`   | `PrivacyView`   | To do  | The text                     | Tokens                                                                                                                        |
 
 `/meta` has no page of its own: it leads to the Pokémon rankings.
 

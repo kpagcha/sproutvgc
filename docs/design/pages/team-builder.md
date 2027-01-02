@@ -16,7 +16,8 @@ makes it is in `notes/scratch/team-builder-phases/` (untracked, in the main chec
 
 **How the page groups its content** (the owner, 2026-12-29), as it's panel after panel. The review, the nine
 mockups and what was picked are in [grouping.md](../grouping.md): read it first. **Built the same day**: Notes in the team's panel after the six, Type gaps a drawer under it, Tournaments and Speed
-slanted panels, Bulk and Power a pair facing each other. Kept by the owner, and part of the design system. Merged into `redesign` the same day; the page isn't called done yet.
+slanted panels, Bulk and Power a pair facing each other. Kept by the owner, and part of the design system. Merged into `redesign` the same day; the page is done but for whether it goes wider than 960px,
+looked into after the Pokémon rankings ([wider-layouts.md](../../../notes/ideas/2026/12/wider-layouts.md)).
 
 **The rest of phase 3 is built.** Its other ideas (a Pokémon set up against a target, threats, game plans, the last slot tried on, a poster) are **for after the whole redesign** (the owner,
 2026-12-29): don't start on them, nor propose them, before it's done. They're in [team-builder-ideas.md](../../../notes/ideas/2026/12/team-builder-ideas.md).
