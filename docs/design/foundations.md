@@ -68,7 +68,7 @@ side's main number, the same in both themes.
   - **No, one always is: the gold one** (`--sel-quiet`). It only says which is shown: tabs, the header's area, a view's or a
     period's joined cells, "Known", the option picked in a list.
   - So a page at rest has gold alone, and what the reader changed stands out from it. On the Damage tab the
-    Threats' two switches are still bright, to turn gold in the redesign's step 2 ([handoff.md](handoff.md)).
+    Threats' two switches are still bright, to turn gold in the redesign's step 2 ([steps.md](steps.md)).
   - The solver is the first page with both (2026-12-25): its grid's chips gold, its ticks and what's unknown of a
     set bright. The
     calculator's tabs are gold on both pages. Not yet looked at in dark by the owner.

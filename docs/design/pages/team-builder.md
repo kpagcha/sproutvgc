@@ -70,7 +70,7 @@ place of the two columns. `tour.mjs` takes its screenshots, by case and width.
 - A row ends in a blue "›", as the site's links do, its player underlined under the pointer: the name's blue alone didn't show that the row is a link (the owner). For the tournament pages' rows that lead to a page too.
 - Over them, the most common change, when 3 or more teams made it.
 - Open in Teams opens the part of the team that teams have: with a team nobody has, it opened all six, which found nothing.
-- Waiting for the tournament pages (handoff.md, "7. Tournaments"): the player's row (`StandingRow`: medals, flags, its sets in place) and how a core's numbers look on the Teams page.
+- Waiting for the tournament pages (tracker.md, "7. Tournaments"): the player's row (`StandingRow`: medals, flags, its sets in place) and how a core's numbers look on the Teams page.
 
 **No panel folds** (the owner, 2026-12-29): Tournaments, Speed, Bulk and Power are always open, on phones too. Only All types folds, at the foot of the type gaps.
 

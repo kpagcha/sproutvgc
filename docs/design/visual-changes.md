@@ -11,6 +11,79 @@ don't go in: the note is for what carries over, not a changelog.
 Which pages are done and what's next is in [handoff.md](handoff.md); the rules themselves in [system.md](system.md), which
 wins where an entry here disagrees.
 
+## Index
+
+Read this, then only the entries that apply: `sed -n '/^## 36\./,/^## 37\./p' docs/design/visual-changes.md`. A new entry gets a line here.
+
+**Setting things up**
+
+- 2: The band is the way to pick (a side's band opens its picker)
+- 4: A choice between the two, as two big buttons
+- 6: A setting as one joined bar under its question
+- 7: Work out as the bands' chips
+- 8: Picked filled, the rest ghosts, in a side's panel
+- 9: "? Work out" in a part's heading (what's unknown, said where it's set)
+- 11: Steps as a bar across the band
+- 22: A field's own button joined to its end
+- 35: A setting that isn't one of a list, out of it (a default that isn't one of the options)
+- 36: What it takes, marked where it's set (the points that would do it, on the points' bar)
+- 40: The answer inside the card that sets it (yours and its answer together)
+- 46: One choice the whole page follows (a strip stuck to the top)
+
+**Answers and results**
+
+- 1: A side's readout on its band
+- 5: Results as tiles
+- 12: A callout for what can't be (nothing fits)
+- 39: The answer as a sentence, what's unknown in one place (solvers)
+- 42: Both sides on one board (two results joined, one across and one down)
+- 43: A log that shows what it says (the battle simulator's)
+- 47: A sentence, then who's like it (counts too small for a rate)
+
+**Charts**
+
+- 3: A chart of what it could be
+- 14: Lanes past a pair (more than two Pokémon on one axis)
+- 15: A plane for two stats
+- 16: A strip along the value, read under it
+- 17: A grid where two numbers decide together
+- 24: The whole trend, what's picked in full (under filters)
+- 37: The answer as a race
+- 44: A row a Pokémon, two sides on one line (the reader's few against a crowd)
+- 45: The team on a ladder of the meta
+- 51: A change as a dumbbell (before and now)
+
+**Lists**
+
+- 18: Slots to build up and black out (the cores explorer)
+- 19: Two levels unfolded at most
+- 23: Filters tucked under an icon, a dot while set
+- 34: A long list, a line each
+- 38: A numbered list, the number its loudest part
+- 41: The reader's own on a long list (yours among two hundred)
+- 49: A list's find opening the full picker
+
+**Layout**
+
+- 10: Room to breathe (spacing)
+- 20: Secondary panels in a column beside the main one
+- 25: The page in place while it loads (skeletons)
+- 48: Shapes from the page's own slant (slanted panels, the drawer)
+- 50: Small, dense panels
+
+**Getting around**
+
+- 13: Tabs that change the page are links
+- 21: A shortcut to the same thing seen another way, tinted
+- 28: Breadcrumbs, the page itself left out
+- 29: Share gathered in a dialog
+
+**The look**
+
+- 26: Two sets of art, one site (pixel and modern artwork)
+- 27: A placeholder where art is to be
+- 30: The damage tab as a game interface (the base of the redesign)
+
 ## What we learned
 
 - **No layout shift, ever.** Anything that changes as the reader hovers, drags or pins (a readout, a label, a share)

@@ -49,9 +49,10 @@ When a regulation changes, or Showdown changes the current one's data, follow `d
 
 The site's redesign, every page taking the damage calculator's look, and the design system it follows are in `docs/design/`:
 
-- `handoff.md`: start here. Where it stands, the steps, how a page is done, and a tracker with every page of the site. Keep it true in every commit of this work; a new page gets a row.
+- `handoff.md`: start here. Where it stands and what's next. Keep it true in every commit of this work.
+- `tracker.md`: every page of the site with its status; a new page gets a row. `doing-a-page.md`: how a page is redone, its phases and checklist, in few tokens. `steps.md`: each step in detail.
 - `system.md` (principles, layout, phones, motion, words, accessibility), `foundations.md` (color, type, space, edges, states, icons) and `components.md`: read them before restyling a page, and update them when a rule changes.
-- `visual-changes.md`: the log of the substantial visual changes made on one page, to carry over to the others where they fit. Update it on your own whenever a major visual change lands (a pattern added, replaced or dropped, a lesson learned), not for small tweaks.
+- `visual-changes.md`: the log of the substantial visual changes made on one page, to carry over to the others where they fit. Read its index, then the entries that apply. Update it on your own whenever a major visual change lands (a pattern added, replaced or dropped, a lesson learned), not for small tweaks.
 - `grouping.md`: how a page groups its content, past panel after panel: the slanted panel and the drawer, why, and the pages left.
 - `pages/`: a note per page being redone, its decisions and what's left.
 
