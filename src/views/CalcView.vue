@@ -91,7 +91,9 @@ import { toTopAt, underBand } from '@/lib/scroll'
 import { commonForme, commonMember, commonSets } from '@/lib/commonSet'
 import { complete, useSetFold } from '@/composables/useSetFold'
 import { useGapItems } from '@/composables/useGapItems'
+import { offeredBuilds, usePickData } from '@/composables/usePickData'
 import { useTournamentBuilds } from '@/composables/useTournamentBuilds'
+import { spreadsAt } from '@/lib/pickData'
 import { clashesOf, emptyMember, nextField, pickedAs, setsAs, stoneMega, type Field, type Member } from '@/lib/team'
 import { RULES } from '@/data/rules'
 import { conditionName, fieldOf, terrainOf, weatherOf } from '@/components/calcConditions'
@@ -235,6 +237,13 @@ const sides = shallowRef<Record<SideKey, Fighter>>({ a: emptyFighter(), b: empty
  * is, so what was seen with them (their hits on the opponent, its on them, which moved first) narrows the opponent too.
  * Added from the dashed slots over the hits (`?c=`, `?d=`). */
 const partners = shallowRef<Partial<Record<Partner, Fighter>>>({})
+// The sets to load on a side, and each side's data, filled in for a Pokémon with no usage data: for the pickers alone.
+const offered = offeredBuilds(builds, data)
+const { entryOf: pickEntry, dataFor } = usePickData(snapshot, data, () =>
+  [...Object.values(sides.value), ...Object.values(partners.value)].flatMap((f) =>
+    f ? [setsAs(f.member), f.member.pokemon] : [],
+  ),
+)
 const PARTNERS = ['c', 'd'] as const
 /** Anyone on the solver's field: the two sides, and the partners. */
 type Slot = SideKey | Partner
@@ -688,7 +697,7 @@ const [DefineDock, ReuseDock] = createReusableTemplate()
 // The reader's teams, a side loading one of their Pokémon: in the side's Load menu and in its picker's.
 const [DefineTeams, ReuseTeams] = createReusableTemplate<{ side: Slot; done: () => void }>()
 const commonPreview = computed(() =>
-  picking.value?.common ? commonSets(picking.value.common, data.value, builds.value) : [],
+  picking.value?.common ? commonSets(picking.value.common, dataFor(picking.value.common), offered.value) : [],
 )
 
 function pick(value: string) {
@@ -708,13 +717,13 @@ function pick(value: string) {
     const id = value as PokemonId
     if (pickedAs(id).pokemon !== m.pokemon) {
       choose(p.side, id)
-      common = commonForme(id, builds.value)
+      common = commonForme(id, offered.value)
     } else if (id !== setsAs(m)) {
       // Another forme of the one it has, the list having a Mega apart: its Mega, holding its stone and Mega Evolving,
       // or back from it, without it; the rest of its set kept, that forme's most common one offered.
       const member = { ...m, item: pickedAs(id).item ?? null }
       setSide(p.side, { ...fighterOf(p.side), member, mega: !!stoneMega(member) })
-      common = commonForme(id, builds.value)
+      common = commonForme(id, offered.value)
     }
   } else if (p.field === 'item') {
     // Its Mega Stone given, it Mega Evolves.
@@ -815,7 +824,7 @@ async function common(k: SideKey) {
   const { mega, side, sets } = sides.value[k]
   const forme = setsAs(sides.value[k].member)!
   setSide(k, {
-    ...clearOfMate(k, commonSet(forme, data.value, builds.value)),
+    ...clearOfMate(k, commonSet(forme, dataFor(forme), offered.value)),
     side,
     sets,
     ...(forme !== id && { mega }),
@@ -958,8 +967,7 @@ watch(
 )
 
 const spreadsOf = (f: Fighter) => {
-  const id = setsAs(f.member)
-  return (id && data.value?.[id]?.spreads) || []
+  return spreadsAt(pickEntry(setsAs(f.member)), f.member.nature)
 }
 /** On the solver, each side two on the field, a team's two: the other of the side (yours and your partner, the opponent
  * and its), the team's rules kept between them (Species and Item Clause, the most Megas: `clashesOf`), what would
@@ -2393,7 +2401,7 @@ function face(f: Fighter) {
           <button
             type="button"
             class="load-row"
-            :disabled="!sides[menuSide].member.pokemon || !commonForme(setsAs(sides[menuSide].member)!, builds)"
+            :disabled="!sides[menuSide].member.pokemon || !commonForme(setsAs(sides[menuSide].member)!, offered)"
             @click="common(menuSide)"
           >
             <Sparkles :size="14" aria-hidden="true" />{{ t('calc.commonSet') }}

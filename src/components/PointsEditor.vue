@@ -6,9 +6,10 @@ import { natureEffectOn } from '@/data/natures'
 import { POKEMON, STATS } from '@/data/pokemon'
 import { t } from '@/i18n'
 import { MAX_POINTS, TOTAL_POINTS } from '@/lib/stats'
+import type { Source } from '@/lib/pickData'
 import type { Points } from '@/lib/team'
 import PointsBar from '@/components/PointsBar.vue'
-import SpreadPresets, { PRESETS } from '@/components/SpreadPresets.vue'
+import SpreadPresets, { presetsOf } from '@/components/SpreadPresets.vue'
 import { ChartColumn } from '@lucide/vue'
 
 // A slot's stats and stat points, set by hand: the meta page's spread card made to be played with, a row per stat (its
@@ -23,6 +24,8 @@ const props = defineProps<{
   pokemon: PokemonId
   nature: string | null
   spreads: readonly Spread[]
+  /** Where its spreads are from, when they aren't its usage data's. */
+  source?: Source
   /** Nothing to fold it into: no Confirm. */
   noConfirm?: boolean
   /** Its common spreads' button left out, the page having its own (the damage calculator's). */
@@ -61,7 +64,7 @@ function set(i: number, p: number) {
   next[i] = p
   points.value = next
 }
-const presets = computed(() => props.spreads.slice(0, PRESETS))
+const presets = computed(() => props.spreads.slice(0, presetsOf(props.spreads)))
 const open = ref(false)
 </script>
 
@@ -96,7 +99,7 @@ const open = ref(false)
         <ChartColumn :size="14" aria-hidden="true" />
         <span>{{ t('builder.presets') }}</span>
       </button>
-      <SpreadPresets v-model:open="open" :spreads :nature :points @pick="emit('preset', $event)" />
+      <SpreadPresets v-model:open="open" :spreads :source :nature :points @pick="emit('preset', $event)" />
       <button
         v-if="!locked"
         type="button"

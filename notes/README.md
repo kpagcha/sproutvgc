@@ -27,6 +27,7 @@ and this index in the same change.
 ### Current
 
 - 2026-12 · [Redesign of the whole site: handoff](../docs/design/handoff.md), kept with the design system it follows
+- 2026-12 · [Tournament data in the data dialog, and spreads for new Pokémon](current/2026/12/tournament-data-toggle.md)
 
 ### Open
 

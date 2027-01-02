@@ -10,7 +10,8 @@ As of 2027-01-02:
   here. Phases 1 and 2 built, and phase 3's list, Types and trends. Left: the trends (on all four rankings) thought again as one chart with controls, their tabs among them, and the rest of the
   list, whose two columns read badly. Start from that branch's `docs/design/pages/rankings.md`, Pick up here.
 - **After the rankings, before any other page:** pages wider than 960px, looked into on the team builder ([wider-layouts.md](../../notes/ideas/2026/12/wider-layouts.md)), in a worktree of its own. 960px stays the rule until it's decided.
-- **Branch `redesign`.** Nothing merged or deployed, no pull request.
+- **Branch `redesign`.** Nothing merged into `main` or deployed, no pull request. `main` merged in up to 2027-01-02: builds and spreads for Pokémon with no usage data, in the pickers
+  (`SourceNote` says where they're from), not looked at on the redesigned pages.
 - **How pages group their content** ([grouping.md](grouping.md)), as the site was panel after panel: settled on the team builder (the owner, 2026-12-29), its slanted panel and
   drawer part of the design system. A page to do takes them where they fit; one already done, only on the owner's word.
 - **Done:** the calculator, the speed pages, the tiers, the type tools and the battle simulator. What wasn't checked on each: [tracker.md](tracker.md#checks-left).

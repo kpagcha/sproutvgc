@@ -22,6 +22,121 @@
       "team": ["raichumegay", "sylveon", "cameruptmega", "incineroar", "rillaboom", "farigiraf"]
     }
   },
+  "mons-at-noon-3-10-prize-2027": {
+    "id": "mons-at-noon-3-10-prize-2027",
+    "n": 1798452320,
+    "key": "6b32346005a20e299439ccbe",
+    "format": 1,
+    "name": "Mons at Noon - #3 - $10 Prize!",
+    "date": "2027-01-01",
+    "players": 33,
+    "topCut": 16,
+    "rounds": 11,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 2349, "name": "Cards At Night" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b32346005a20e299439ccbe/standings",
+    "teams": 33,
+    "winner": {
+      "player": "Light7",
+      "country": "BR",
+      "team": ["staraptormega", "armarouge", "kingambit", "dragapult", "glimmora", "whimsicott"]
+    }
+  },
+  "battle-buffet-s-new-year-treat-2027": {
+    "id": "battle-buffet-s-new-year-treat-2027",
+    "n": 1798372972,
+    "key": "6b30fe6c1778cf2281e840a4",
+    "format": 1,
+    "name": "Battle Buffet's New Year Treat",
+    "date": "2027-01-01",
+    "players": 34,
+    "topCut": 9,
+    "rounds": 10,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 2682, "name": "Battle Buffet VGC" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b30fe6c1778cf2281e840a4/standings",
+    "teams": 34,
+    "winner": {
+      "player": "frogo",
+      "country": "GB",
+      "team": ["scovillainmega", "salamencemega", "sneasler", "basculegion", "kingambit", "ninetalesalola"]
+    }
+  },
+  "malaysia-poke-ball-league-15-2027": {
+    "id": "malaysia-poke-ball-league-15-2027",
+    "n": 1798219536,
+    "key": "6b2ea71005a20e299439a756",
+    "format": 1,
+    "name": "Malaysia Poke Ball League #15",
+    "date": "2027-01-01",
+    "players": 22,
+    "topCut": 8,
+    "rounds": 8,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 2849, "name": "Malaysia Poke Ball League" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b2ea71005a20e299439a756/standings",
+    "teams": 22,
+    "winner": {
+      "player": "Oyerrr",
+      "country": "ID",
+      "team": ["raichumegay", "kingambit", "incineroar", "rillaboom", "sneasler", "floettemega"]
+    }
+  },
+  "talon-s-fight-club-115-pokemon-champions-reg-m-d-2027": {
+    "id": "talon-s-fight-club-115-pokemon-champions-reg-m-d-2027",
+    "n": 1792601761,
+    "key": "6ad8eea18a8383117e3f0bb6",
+    "format": 1,
+    "name": "Talon's FIGHT CLUB #115 POKEMON CHAMPIONS REG M-D",
+    "date": "2027-01-01",
+    "players": 114,
+    "topCut": 18,
+    "rounds": 12,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 1077, "name": "TalonMasterJ" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6ad8eea18a8383117e3f0bb6/standings",
+    "teams": 114,
+    "winner": {
+      "player": "Banana Free",
+      "country": "VN",
+      "team": ["dragonitemega", "kingambit", "rillaboom", "sneasler", "raichumegay", "basculegion"]
+    }
+  },
+  "pomelo-late-night-practice-2026-39fcc1": {
+    "id": "pomelo-late-night-practice-2026-39fcc1",
+    "n": 1798684934,
+    "key": "6b35c10605a20e299439fcc1",
+    "format": 1,
+    "name": "˗ˋˏ❤︎ˎˊ˗ Pomelo Late Night Practice",
+    "date": "2026-12-31",
+    "players": 6,
+    "topCut": 4,
+    "rounds": 5,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 1138, "name": "Pomelo" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b35c10605a20e299439fcc1/standings",
+    "teams": 6,
+    "winner": {
+      "player": "Ninjacoox",
+      "country": "",
+      "team": ["raichumegay", "floettemega", "incineroar", "rillaboom", "volcarona", "basculegion"]
+    }
+  },
   "off-meta-fight-club-17-new-restricted-list-2026": {
     "id": "off-meta-fight-club-17-new-restricted-list-2026",
     "n": 1798498456,
@@ -43,6 +158,52 @@
       "player": "Aizawa",
       "country": "UY",
       "team": ["hippowdon", "staraptormega", "whimsicott", "rotomwash", "aggronmega", "houndstone"]
+    }
+  },
+  "london-corviknights-vgc-weekly-tour-27-2026": {
+    "id": "london-corviknights-vgc-weekly-tour-27-2026",
+    "n": 1796989851,
+    "key": "6b1be39b0b0fde77631db3ca",
+    "format": 1,
+    "name": "London Corviknights VGC Weekly Tour 27!",
+    "date": "2026-12-31",
+    "players": 31,
+    "topCut": 0,
+    "rounds": 6,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 663, "name": "London Corviknights VGC" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b1be39b0b0fde77631db3ca/standings",
+    "teams": 31,
+    "winner": {
+      "player": "CptAuroOG",
+      "country": "GB",
+      "team": ["delphoxmega", "tatsugiricurlymega", "kingambit", "sneasler", "incineroar", "sinistcha"]
+    }
+  },
+  "professor-kai-s-new-years-tour-2026": {
+    "id": "professor-kai-s-new-years-tour-2026",
+    "n": 1793276484,
+    "key": "6ae33a4422fd412b92a4f459",
+    "format": 1,
+    "name": "💥 Professor Kai's New Years Tour💥",
+    "date": "2026-12-31",
+    "players": 53,
+    "topCut": 8,
+    "rounds": 9,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 623, "name": "ProfessorKai’s Tournaments" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6ae33a4422fd412b92a4f459/standings",
+    "teams": 53,
+    "winner": {
+      "player": "lukasjoel1",
+      "country": "DE",
+      "team": ["incineroar", "rillaboom", "basculegion", "sneasler", "floettemega", "garchompmegaz"]
     }
   },
   "pomelo-late-night-practice-2026-e86b73": {

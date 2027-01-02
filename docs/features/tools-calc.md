@@ -17,3 +17,5 @@ The one on one's links also lead to the battle simulator, at the two as they sta
 **The calc's library** is large, and loads with `src/lib/damage.ts`: what only needs a side, the field or a link of them takes them from `src/lib/fighter.ts` (`calcState.ts` does), as the battle simulator and the team builder do, never from `damage.ts`. It's packed with Champions' data and Gen 9's moves alone (`trimData`, `scripts/damageCalc.ts`); another generation's data asked of it is empty.
 
 **Abilities the calc needs help with** (`src/lib/damage.ts`): Aegislash attacks in its Blade Forme and is hit in its Shield one (Stance Change, `attacking`; in the one on one it's hit in its Blade Forme from its first attack on, `bladeOf`); Flash Fire's switch gives its Fire moves 1.5×; Slow Start's halves physical moves alone; Rivalry changes nothing, as genders aren't known.
+
+A Pokémon with no usage data gets its picker's builds and spreads from tournaments, before Champions or similar Pokémon, as in the team builder (its doc says how). The damage tab's pickers alone: the solver, the average build, the threats and the Meta tab go by the usage data.

@@ -86,6 +86,8 @@ import { lastTiersQuery, withoutMeta } from '@/lib/tiersState'
 import { useActiveQuery } from '@/composables/useActiveQuery'
 import { useMeta } from '@/composables/useMeta'
 import { useNewShares } from '@/composables/useNewShares'
+import { usePickData } from '@/composables/usePickData'
+import { sourceOf } from '@/lib/pickData'
 import { useOpenState } from '@/composables/useOpenState'
 import { usePageEntered } from '@/composables/usePageEntered'
 import { useTour } from '@/composables/useTour'
@@ -426,8 +428,15 @@ function keptMods(build?: SpeedBuild) {
   if (build) kept.push(...build.toggles)
   return kept.length ? kept.join(',') : undefined
 }
+// Yours, filled in with no usage data of it (`usePickData`).
+const { filledOf, entryOf: metaOf } = usePickData(snapshot, data, () => [mine.value])
 /** A Pokémon's Speed builds in the meta, by nature effect and points (what Speed cares about), the most common first. */
-const buildsOf = (id: PokemonId) => speedBuilds(data.value?.[id]?.speeds ?? [])
+const buildsOf = (id: PokemonId) => speedBuilds(metaOf(id)?.speeds ?? [])
+/** Where yours' are from, when they aren't its usage data's. */
+const mySource = computed(() => {
+  const f = filledOf(mine.value)
+  return f?.entry ? sourceOf(f, 'points') : undefined
+})
 /** Its build as picked: the meta's most common one, else neutral with no points (nothing known of how it's built). */
 function buildOf(id: PokemonId): { mynat: NatureEffect; mypts: string } {
   const build = buildsOf(id)[0]
@@ -2749,6 +2758,7 @@ const { start: startTour } = useTour(
                   :speed="mySpeed"
                   :stat="null"
                   :common="myCommon"
+                  :source="mySource"
                   :mark="myMark"
                   @build="setMine"
                   @settled="(p: number) => setMyPoints(String(p))"
