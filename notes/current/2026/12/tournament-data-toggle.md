@@ -16,14 +16,18 @@ Step 1, the data, built 2026-12-31 on the branch `worktree-past-spreads`. Not lo
 - The Speed panel is on it, and the other new Pokémon in its chart. The page doesn't show the spreads yet, though the
   entry can have them: its Common spreads panel would need its source named.
 
-Checked again on M-C's November data, on 59 Pokémon with a past (not to be compared with the tables below to the point:
-the measure was written anew, and up to three spreads a nature count rather than one):
+Checked again on M-C's November data, on 59 Pokémon with a past. The measure was written anew, so these don't compare
+exactly with the tables below. Max/max is 32 points in the two likeliest stats for each nature, Speed over HP from base
+Speed 60 up (the best of five cut-offs tried, on these same Pokémon).
 
-|                         | By nature only | By role | Own past |
-| ----------------------- | -------------- | ------- | -------- |
-| Speed off by            | 5.9            | 2.7     | 2.1      |
-| Most common Speed right | 46%            | 78%     | 76%      |
-| Close to a suggestion   | 49%            | 53%     | 57%      |
+|                                   | By nature only | Max/max | By role | Own past |
+| --------------------------------- | -------------- | ------- | ------- | -------- |
+| Speed off by                      | 5.9            | 5.6     | 2.7     | 2.1      |
+| Most common Speed right           | 46%            | 66%     | 78%     | 76%      |
+| Close to the first suggestion     | 49%            | 52%     | 53%     | 57%      |
+| Close to one of three suggestions |                |         | 77%     | 67%      |
+
+For the 31 Megas, max/max has Speed off by 7.8 against 5.1 by role, but the most common Speed right 62% against 43%.
 
 The role weights were tuned on half of the 90 Pokémon; on the other half, 48% close against 42% by nature only. Megas are
 still the weakest: Speed off by 5.5 from their base's data or by role, against 5.8 by nature only.
